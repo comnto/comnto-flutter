@@ -1,0 +1,36 @@
+name: comnto
+description: Comment threads for Flutter apps on a Comnto site. Read, post, reply, vote and report.
+version: 1.0.0
+homepage: https://comnto.com
+publish_to: none
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+
+platforms:
+  android:
+  ios:
+  web:
+
+dependencies:
+  crypto: ^3.0.5
+  flutter:
+    sdk: flutter
+  flutter_quill: ^11.6.0
+  flutter_secure_storage: ^11.2.0
+  flutter_web_auth_2: ^5.1.0
+  http: ^1.5.0
+  image: ^4.5.0
+  image_picker: ^1.2.4
+  package_info_plus: ">=9.0.0 <11.0.0"
+  share_plus: ^13.3.1
+  url_launcher: ^6.3.0
+  web: ^1.1.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_localizations:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
