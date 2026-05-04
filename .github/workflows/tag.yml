@@ -1,0 +1,26 @@
+name: Tag release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Point v1.0.0 at this release; drop any other tag
+        run: |
+          git config user.name Comnto
+          git config user.email noreply@comnto.com
+          export GIT_COMMITTER_DATE="$(git log -1 --format=%cI)"
+          git tag -f -a v1.0.0 -m "Release v1.0.0"
+          git push --force origin refs/tags/v1.0.0
+          for t in $(git ls-remote --tags origin | sed -n 's|.*refs/tags/\([^^]*\)$|\1|p'); do
+            [ "$t" = v1.0.0 ] || git push origin ":refs/tags/$t"
+          done
