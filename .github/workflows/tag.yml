@@ -1,0 +1,27 @@
+name: tag
+
+# Moves the single release tag v1.0.0 to every commit pushed to main and
+# deletes any other tag.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Move v1.0.0
+        run: |
+          git config user.name "Comnto"
+          git config user.email "noreply@comnto.com"
+          GIT_COMMITTER_DATE="$(git log -1 --format=%cI HEAD)" git tag -f -a v1.0.0 -m "v1.0.0" HEAD
+          git push --force origin refs/tags/v1.0.0
+          for t in $(git tag -l); do
+            [ "$t" = "v1.0.0" ] || git push origin ":refs/tags/$t"
+          done

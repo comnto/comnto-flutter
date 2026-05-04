@@ -1,0 +1,30 @@
+name: comnto_example
+description: Example app for the comnto package.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+
+dependencies:
+  comnto:
+    path: ../
+  crypto: ^3.0.5
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    # Holds the git-ignored local.json (defaults) and sso_test.json (TEST ONLY),
+    # and their committed templates.
+    - config/
