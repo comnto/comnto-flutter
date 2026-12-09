@@ -10,6 +10,7 @@ const _pluralKeys = {
   'replies.viewMore',
   'userProfile.commentsCount',
   'summary.commentsCount',
+  'live.newComments',
   'time.minutesAgo',
   'time.hoursAgo',
   'time.daysAgo',

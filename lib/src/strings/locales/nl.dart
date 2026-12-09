@@ -146,6 +146,7 @@ const nl = <String, String>{
   'heading.viewProfile': 'Profiel bekijken',
   'input.title': 'Titel',
   'input.url': 'URL',
+  'live.newComments': '{count} nieuwe reactie | {count} nieuwe reacties',
   'noComments.subtitle': 'Wees de eerste die je mening deelt',
   'noComments.title': 'Nog geen reacties',
   'profile.avatarFailed':

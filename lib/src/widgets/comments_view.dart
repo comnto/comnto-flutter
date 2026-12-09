@@ -21,6 +21,7 @@ import 'comments_scope.dart';
 import 'comments_style.dart';
 import 'list_composer.dart';
 import 'list_parts.dart';
+import 'new_comments_button.dart';
 import 'sign_in.dart';
 import 'site_policy.dart';
 
@@ -321,6 +322,7 @@ class _ComntoCommentsState extends State<ComntoComments> {
 
   @override
   void dispose() {
+    _scrolledAway.dispose();
     if (widget.controller != null) {
       _controller
         ..composerPinned = false
@@ -329,6 +331,59 @@ class _ComntoCommentsState extends State<ComntoComments> {
     _own?.dispose();
     super.dispose();
   }
+
+  /// Whether the list has scrolled far enough that its own "new comments"
+  /// button is out of sight, so a copy floats over the list instead.
+  final _scrolledAway = ValueNotifier<bool>(false);
+
+  bool _scrolled(Notification notification) {
+    final metrics = switch (notification) {
+      ScrollMetricsNotification(:final metrics) => metrics,
+      ScrollUpdateNotification(:final metrics) => metrics,
+      _ => null,
+    };
+    if (metrics != null && metrics.axis == Axis.vertical) {
+      _scrolledAway.value = metrics.pixels > metrics.minScrollExtent + 240;
+    }
+    return false;
+  }
+
+  Widget _floatingNewComments(BuildContext context, CommentsStyle s) =>
+      ListenableBuilder(
+        listenable: Listenable.merge([_controller.newComments, _scrolledAway]),
+        builder: (context, _) {
+          final count = _controller.newComments.value;
+          final show = count > 0 && _scrolledAway.value;
+          return PositionedDirectional(
+            top: ComntoScale.space3,
+            start: ComntoScale.space4,
+            end: ComntoScale.space4,
+            child: IgnorePointer(
+              ignoring: !show,
+              child: AnimatedOpacity(
+                opacity: show ? 1 : 0,
+                duration: const Duration(milliseconds: 150),
+                child: count == 0
+                    ? const SizedBox.shrink()
+                    : NewCommentsButton(
+                        count: count,
+                        style: s,
+                        strings: ComntoStrings.of(
+                          context,
+                          overrides: widget.strings,
+                        ),
+                        floating: true,
+                        onTap: () {
+                          _controller.showNewComments();
+                          final list = _sliverKey.currentContext;
+                          if (list != null) revealListTop(list);
+                        },
+                      ),
+              ),
+            ),
+          );
+        },
+      );
 
   /// A new comment joins the top of the list (the end when reading oldest
   /// first), which may be far from a composer pinned under it.
@@ -366,35 +421,46 @@ class _ComntoCommentsState extends State<ComntoComments> {
         builder: (context, constraints) => Column(
           children: [
             Expanded(
-              child: CustomScrollView(
-                controller: w.scrollController,
-                slivers: [
-                  SliverComntoComments(
-                    key: _sliverKey,
-                    client: w.client,
-                    topic: w.topic,
-                    controller: _controller,
-                    loadsController: _own != null,
-                    direction: w.direction,
-                    style: s,
-                    strings: w.strings,
-                    top: w.top,
-                    showComposer: !pinned,
-                    showFooter: w.showFooter,
-                    disabledEditorTools: w.disabledEditorTools,
-                    allowImages: w.allowImages,
-                    replyComposerBuilder: w.replyComposerBuilder,
-                    onOpenLink: w.onOpenLink,
-                    onOpenImage: w.onOpenImage,
-                    onSignInRequested: w.onSignInRequested,
-                    showSignInButton: w.showSignInButton,
-                    accountButton: w.accountButton,
-                    onOpenComment: w.onOpenComment,
-                    topicUrl: w.topicUrl,
-                    topicTitle: w.topicTitle,
-                    topicDescription: w.topicDescription,
-                    now: w.now,
+              child: Stack(
+                children: [
+                  NotificationListener<ScrollMetricsNotification>(
+                    onNotification: _scrolled,
+                    child: NotificationListener<ScrollUpdateNotification>(
+                      onNotification: _scrolled,
+                      child: CustomScrollView(
+                        controller: w.scrollController,
+                        slivers: [
+                          SliverComntoComments(
+                            key: _sliverKey,
+                            client: w.client,
+                            topic: w.topic,
+                            controller: _controller,
+                            loadsController: _own != null,
+                            direction: w.direction,
+                            style: s,
+                            strings: w.strings,
+                            top: w.top,
+                            showComposer: !pinned,
+                            showFooter: w.showFooter,
+                            disabledEditorTools: w.disabledEditorTools,
+                            allowImages: w.allowImages,
+                            replyComposerBuilder: w.replyComposerBuilder,
+                            onOpenLink: w.onOpenLink,
+                            onOpenImage: w.onOpenImage,
+                            onSignInRequested: w.onSignInRequested,
+                            showSignInButton: w.showSignInButton,
+                            accountButton: w.accountButton,
+                            onOpenComment: w.onOpenComment,
+                            topicUrl: w.topicUrl,
+                            topicTitle: w.topicTitle,
+                            topicDescription: w.topicDescription,
+                            now: w.now,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
+                  _floatingNewComments(context, s),
                 ],
               ),
             ),
@@ -564,6 +630,7 @@ class _SliverComntoCommentsState extends State<SliverComntoComments> {
         );
     _controller.signInPrompt = _askToSignIn;
     _controller.openComposerSheet = _openComposerSheet;
+    _controller.newComments.addListener(_newCommentsArrived);
     _describeTopic();
     if (_owned || widget.loadsController) unawaited(_controller.load());
   }
@@ -584,7 +651,28 @@ class _SliverComntoCommentsState extends State<SliverComntoComments> {
     );
   }
 
+  /// A reader at the very top sees new comments at once: nothing moves
+  /// under them. Further down they wait behind the button.
+  void _newCommentsArrived() {
+    if (_controller.newComments.value == 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _controller.newComments.value == 0) return;
+      final position = Scrollable.maybeOf(context)?.position;
+      if (position == null || !position.hasPixels) return;
+      if (position.pixels <= position.minScrollExtent + 1) {
+        _controller.showNewComments();
+      }
+    });
+  }
+
+  /// The button: shows them, and brings the top of the list into view.
+  void _revealNewComments() {
+    _controller.showNewComments();
+    revealListTop(context);
+  }
+
   void _detach() {
+    _controller.newComments.removeListener(_newCommentsArrived);
     if (_controller.signInPrompt == _askToSignIn) {
       _controller.signInPrompt = null;
     }
@@ -685,7 +773,10 @@ class _SliverComntoCommentsState extends State<SliverComntoComments> {
             s.bottomPadding,
           ),
           sliver: ListenableBuilder(
-            listenable: _controller,
+            listenable: Listenable.merge([
+              _controller,
+              _controller.newComments,
+            ]),
             builder: (context, _) =>
                 SliverMainAxisGroup(slivers: _slivers(context, s)),
           ),
@@ -787,8 +878,18 @@ class _SliverComntoCommentsState extends State<SliverComntoComments> {
             (settings?.brandingHidden ?? false) ||
             (!widget.showFooter && (settings?.canHideBranding ?? false));
         final showFooter = !c.hasMore && !brandingHidden;
+        final fresh = c.newComments.value;
         return [
           ...header,
+          if (fresh > 0)
+            box(
+              NewCommentsButton(
+                count: fresh,
+                style: s,
+                strings: strings,
+                onTap: _revealNewComments,
+              ),
+            ),
           SliverList.builder(
             itemCount: c.roots.length,
             itemBuilder: (context, i) {
@@ -812,4 +913,24 @@ class _SliverComntoCommentsState extends State<SliverComntoComments> {
         ];
     }
   }
+}
+
+/// Scrolls the comment list whose sliver is at [context] so its top is in
+/// view, when it is above the viewport. After this frame, once a change to the
+/// list is laid out.
+void revealListTop(BuildContext context) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!context.mounted) return;
+    final position = Scrollable.maybeOf(context)?.position;
+    final target = context.findRenderObject();
+    if (position == null || target == null) return;
+    unawaited(
+      position.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ),
+    );
+  });
 }

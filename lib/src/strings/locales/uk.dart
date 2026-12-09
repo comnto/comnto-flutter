@@ -150,6 +150,8 @@ const uk = <String, String>{
   'heading.viewProfile': 'Переглянути профіль',
   'input.title': 'Заголовок',
   'input.url': 'URL',
+  'live.newComments':
+      '{count} новий коментар | {count} нові коментарі | {count} нових коментарів',
   'noComments.subtitle': 'Будьте першим, хто поділиться думкою',
   'noComments.title': 'Поки що немає коментарів',
   'profile.avatarFailed': 'Не вдалося оновити аватар. Спробуйте ще раз.',

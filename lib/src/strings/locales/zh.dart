@@ -131,6 +131,7 @@ const zh = <String, String>{
   'heading.viewProfile': '查看个人资料',
   'input.title': '标题',
   'input.url': '链接',
+  'live.newComments': '{count} 条新评论',
   'noComments.subtitle': '抢先分享你的想法',
   'noComments.title': '暂时还没有评论',
   'profile.avatarFailed': '无法更新头像。请重试。',

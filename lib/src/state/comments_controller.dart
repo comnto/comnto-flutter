@@ -5,12 +5,17 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart'
+    show AppLifecycleListener, AppLifecycleState;
 
 import '../auth/callbacks.dart';
 import '../data/client.dart';
 import '../data/errors.dart';
 import '../data/mapping.dart' show topicCountsReplies;
 import '../data/models.dart';
+import '../realtime/decision.dart';
+import '../realtime/events.dart';
+import '../realtime/live_updates.dart';
 import '../rendering/body_parser.dart';
 import '../rendering/document.dart';
 import '../widgets/share_link.dart';
@@ -256,6 +261,24 @@ class CommentsController extends ChangeNotifier {
 
   final List<CommentNode> roots = [];
 
+  /// Top-level comments that arrived live while reading newest first, held
+  /// back so the list does not move under the reader: the "N new comments"
+  /// button shows them ([showNewComments]).
+  final newComments = ValueNotifier<int>(0);
+  final _pendingRoots = <Comment>[];
+
+  LiveUpdates? _live;
+  AppLifecycleListener? _lifecycle;
+
+  /// Makes the live updates; tests replace it to drive them.
+  @visibleForTesting
+  LiveUpdates Function({
+    required Future<RealtimeRefresh?> Function() refresh,
+    required void Function(RealtimeEvent event) onEvent,
+    required Uri Function(RealtimeDecision decision) socketUrl,
+  })
+  liveUpdatesFactory = LiveUpdates.new;
+
   /// The topic's public comment count, from the first page.
   int? total;
 
@@ -416,6 +439,9 @@ class CommentsController extends ChangeNotifier {
       _cursor = page.nextCursor;
       hasMore = page.hasMore && page.nextCursor != null;
       status = CommentsStatus.ready;
+      _pendingRoots.clear();
+      newComments.value = 0;
+      _startLive();
       unawaited(_loadUserOfRestoredSession());
       unawaited(_reopenThreads(roots, open, target, generation));
     } on ComntoException catch (e) {
@@ -881,6 +907,13 @@ class CommentsController extends ChangeNotifier {
   /// reload: its order could put the new comment out of sight.
   void _commentPosted(Comment comment) {
     if (_disposed || _findDeep(roots, comment.id) != null) return;
+    // Already counted when it arrived live, before this response.
+    if (_dropPending(comment.id)) {
+      _posted.add(comment);
+      _placeRoot(comment);
+      _notify();
+      return;
+    }
     final parentId = comment.parentId;
     // The count is of approved comments only: one held for moderation is
     // shown to its author but not counted.
@@ -1027,25 +1060,7 @@ class CommentsController extends ChangeNotifier {
       await _holdingReload(() => client.deleteComment(node.id));
       _retireEditDraft(node.id);
       if (replyTarget.value == node) cancelReply(node);
-      final c = node.comment;
-      node._replace(
-        Comment(
-          id: c.id,
-          parentId: c.parentId,
-          author: c.author,
-          bodyHtml: null,
-          status: c.status,
-          repliesCount: c.repliesCount,
-          votes: CommentVotes(
-            upvotes: node.votes.upvotes,
-            downvotes: node.votes.downvotes,
-          ),
-          isPinned: c.isPinned,
-          isEdited: c.isEdited,
-          isDeleted: true,
-          createdAt: c.createdAt,
-        ),
-      );
+      _showDeleted(node);
     } on ComntoException catch (e) {
       if (!_askedAlready(e)) node._fail(ActionKind.delete, e);
     } finally {
@@ -1143,6 +1158,255 @@ class CommentsController extends ChangeNotifier {
   String? shareLink(CommentNode node) =>
       commentLink(clientTopicUrl(client, topic), node.id);
 
+  // --- Live updates ---------------------------------------------------------
+
+  void _startLive() {
+    final live = _live ??= liveUpdatesFactory(
+      refresh: _refreshLive,
+      onEvent: _onLiveEvent,
+      socketUrl: (decision) => clientRealtimeSocketUrl(client, decision),
+    );
+    _lifecycle ??= AppLifecycleListener(
+      onStateChange: (state) {
+        switch (state) {
+          case AppLifecycleState.resumed:
+            live.resume();
+          case AppLifecycleState.hidden ||
+              AppLifecycleState.paused ||
+              AppLifecycleState.detached:
+            live.pause();
+          case AppLifecycleState.inactive:
+            // Transient (a system dialog, the app switcher): stay connected.
+            break;
+        }
+      },
+    );
+    live.start(clientRealtime(client, topic));
+  }
+
+  /// Reads the first page again for the live updates: catches up on what the
+  /// socket missed (or what polling is for) and brings the server's fresh
+  /// decision. Null when it failed.
+  Future<RealtimeRefresh?> _refreshLive() async {
+    final current = clientRealtime(client, topic);
+    if (_disposed || current == null) return null;
+    // A load of the list is under way; it brings its own decision.
+    if (status != CommentsStatus.ready || _requesting || _reloading) {
+      return (decision: current, changed: false);
+    }
+    final generation = _generation;
+    try {
+      final page = await client.listComments(
+        topic,
+        sort: sort,
+        limit: commentsPageSize,
+      );
+      final decision = clientRealtime(client, topic) ?? current;
+      if (generation != _generation || _disposed) {
+        return (decision: decision, changed: false);
+      }
+      return (decision: decision, changed: _mergeFresh(page));
+    } on ComntoException {
+      return null;
+    }
+  }
+
+  /// Brings the loaded comments up to date with a fresh first page. New
+  /// top-level comments wait behind the "new comments" button when reading
+  /// newest first; in another order the first page is not where new ones go.
+  bool _mergeFresh(CommentPage page) {
+    var changed = false;
+    for (final fresh in page.comments) {
+      final node = _findDeep(roots, fresh.id);
+      if (node != null) {
+        if (_refreshNode(node, fresh)) changed = true;
+      } else if (sort == CommentSort.latest &&
+          !_pendingRoots.any((c) => c.id == fresh.id)) {
+        _pendingRoots.add(fresh);
+        changed = true;
+      }
+    }
+    // Nothing on screen to move: show them as they come.
+    if (roots.isEmpty && _pendingRoots.isNotEmpty) {
+      _pendingRoots.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      roots.addAll(_pendingRoots.map(CommentNode.new));
+      _pendingRoots.clear();
+    }
+    if (_pendingRoots.length != newComments.value) {
+      _pendingRoots.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      newComments.value = _pendingRoots.length;
+    }
+    final freshTotal = page.total ?? page.topic?.commentsCount;
+    if (freshTotal != null && freshTotal != total) {
+      total = freshTotal;
+      changed = true;
+    }
+    if (page.topic?.isClosed ?? false) {
+      if (!topicClosed) _topicHasClosed();
+    }
+    if (changed) _notify();
+    return changed;
+  }
+
+  /// Updates [node] from a viewer-scoped read of it. True if anything moved.
+  bool _refreshNode(CommentNode node, Comment fresh) {
+    var changed = false;
+    final c = node.comment;
+    if (fresh.isDeleted && !c.isDeleted) {
+      _showDeleted(node);
+      return true;
+    }
+    if (!c.isDeleted &&
+        (fresh.bodyHtml != c.bodyHtml || fresh.isEdited != c.isEdited)) {
+      _showEdited(node, fresh);
+      changed = true;
+    }
+    final v = node.votes;
+    if (!node._voting &&
+        (fresh.votes.upvotes != v.upvotes ||
+            fresh.votes.downvotes != v.downvotes ||
+            fresh.votes.userVote != v.userVote)) {
+      node.votes = fresh.votes;
+      changed = true;
+    }
+    if (fresh.repliesCount != node.repliesCount) {
+      if (fresh.repliesCount > node.repliesCount && node._repliesLoaded) {
+        node.repliesHasMore = true;
+      }
+      node.repliesCount = fresh.repliesCount;
+      changed = true;
+    }
+    if (changed) node._changed();
+    return changed;
+  }
+
+  void _onLiveEvent(RealtimeEvent event) {
+    if (_disposed || status != CommentsStatus.ready) return;
+    switch (event) {
+      case CommentAdded(:final comment):
+        _liveCommentAdded(comment);
+      case CommentEdited(:final comment):
+        final node = _findDeep(roots, comment.id);
+        if (node != null && !node.comment.isDeleted) _showEdited(node, comment);
+      case CommentDeleted(:final id):
+        if (_dropPending(id)) _notify();
+        final node = _findDeep(roots, id);
+        if (node != null && !node.comment.isDeleted) _showDeleted(node);
+      case VotesChanged(:final id, :final upvotes, :final downvotes):
+        final node = _findDeep(roots, id);
+        // A vote of the reader's own under way sets the counts when it lands.
+        if (node == null || node._voting) return;
+        node.votes = CommentVotes(
+          upvotes: upvotes,
+          downvotes: downvotes,
+          userVote: node.votes.userVote,
+        );
+        node._changed();
+    }
+  }
+
+  void _liveCommentAdded(Comment comment) {
+    if (_findDeep(roots, comment.id) != null) return;
+    if (_pendingRoots.any((c) => c.id == comment.id)) return;
+    // The reader's own comment: the post's response places it.
+    final me = client.currentUser.value?.id;
+    final author = comment.author;
+    if (me != null && author is MemberAuthor && author.id == me) return;
+
+    final parentId = comment.parentId;
+    if (parentId == null) {
+      total = (total ?? 0) + 1;
+      if (roots.isEmpty) {
+        // Nothing on screen to move.
+        roots.add(CommentNode(comment));
+      } else if (sort == CommentSort.latest) {
+        _pendingRoots.insert(0, comment);
+        newComments.value = _pendingRoots.length;
+      } else if (postsGoLast) {
+        roots.add(CommentNode(comment));
+      }
+      _notify();
+      return;
+    }
+
+    if (_totalCountsReplies) {
+      total = (total ?? 0) + 1;
+      _notify();
+    }
+    final parent = _findDeep(roots, parentId);
+    if (parent == null) return;
+    parent.repliesCount++;
+    if (parent._repliesLoaded) {
+      if (sort == CommentSort.latest) {
+        parent.replies.insert(0, CommentNode(comment, parent: parent));
+      } else if (!parent.repliesHasMore) {
+        parent.replies.add(CommentNode(comment, parent: parent));
+      }
+    }
+    parent._changed();
+  }
+
+  /// Puts the comments behind the "new comments" button at the top.
+  void showNewComments() {
+    if (_pendingRoots.isEmpty) return;
+    roots.insertAll(0, _pendingRoots.map(CommentNode.new));
+    _pendingRoots.clear();
+    newComments.value = 0;
+    _notify();
+  }
+
+  bool _dropPending(String id) {
+    final before = _pendingRoots.length;
+    _pendingRoots.removeWhere((c) => c.id == id);
+    if (_pendingRoots.length == before) return false;
+    newComments.value = _pendingRoots.length;
+    return true;
+  }
+
+  /// [node] with [edited]'s body. The reply count and the reader's own vote
+  /// stay as they were: a broadcast is as an anonymous reader sees it.
+  void _showEdited(CommentNode node, Comment edited) {
+    final c = node.comment;
+    node._replace(
+      Comment(
+        id: c.id,
+        parentId: c.parentId,
+        author: c.author,
+        bodyHtml: edited.bodyHtml,
+        status: c.status,
+        repliesCount: c.repliesCount,
+        votes: c.votes,
+        isPinned: c.isPinned,
+        isEdited: edited.isEdited,
+        isDeleted: false,
+        createdAt: c.createdAt,
+      ),
+    );
+  }
+
+  /// [node] as deleted; it stays in place so its replies keep theirs.
+  void _showDeleted(CommentNode node) {
+    final c = node.comment;
+    node._replace(
+      Comment(
+        id: c.id,
+        parentId: c.parentId,
+        author: c.author,
+        bodyHtml: null,
+        status: c.status,
+        repliesCount: c.repliesCount,
+        votes: CommentVotes(
+          upvotes: node.votes.upvotes,
+          downvotes: node.votes.downvotes,
+        ),
+        isPinned: c.isPinned,
+        isEdited: c.isEdited,
+        isDeleted: true,
+        createdAt: c.createdAt,
+      ),
+    );
+  }
+
   void _clearRoots() {
     for (final r in roots) {
       r.dispose();
@@ -1158,6 +1422,9 @@ class CommentsController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _live?.dispose();
+    _lifecycle?.dispose();
+    newComments.dispose();
     clientIdentity(client).removeListener(_identityChanged);
     client.currentUser.removeListener(_ownProfileChanged);
     for (final r in roots) {

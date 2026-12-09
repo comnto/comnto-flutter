@@ -151,6 +151,8 @@ const fr = <String, String>{
   'heading.viewProfile': 'Voir le profil',
   'input.title': 'Titre',
   'input.url': 'URL',
+  'live.newComments':
+      '{count} nouveau commentaire | {count} nouveaux commentaires',
   'noComments.subtitle': 'Soyez le premier à partager vos idées',
   'noComments.title': 'Pas encore de commentaires',
   'profile.avatarFailed': 'Impossible de mettre à jour l\'avatar. Réessayez.',

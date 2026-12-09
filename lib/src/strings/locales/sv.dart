@@ -148,6 +148,7 @@ const sv = <String, String>{
   'heading.viewProfile': 'Visa profil',
   'input.title': 'Titel',
   'input.url': 'URL',
+  'live.newComments': '{count} ny kommentar | {count} nya kommentarer',
   'noComments.subtitle': 'Var först med att dela dina tankar',
   'noComments.title': 'Inga kommentarer ännu',
   'profile.avatarFailed': 'Det gick inte att uppdatera avataren. Försök igen.',

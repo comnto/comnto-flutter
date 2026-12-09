@@ -148,6 +148,7 @@ const tr = <String, String>{
   'heading.viewProfile': 'Profili görüntüle',
   'input.title': 'Başlık',
   'input.url': 'URL',
+  'live.newComments': '{count} yeni yorum | {count} yeni yorum',
   'noComments.subtitle': 'İlk yorumu sen paylaş',
   'noComments.title': 'Henüz yorum yok',
   'profile.avatarFailed': 'Avatar güncellenemedi. Tekrar deneyin.',

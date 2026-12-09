@@ -139,6 +139,8 @@ const he = <String, String>{
   'heading.viewProfile': 'הצג פרופיל',
   'input.title': 'כותרת',
   'input.url': 'כתובת URL',
+  'live.newComments':
+      'תגובה חדשה אחת | {count} תגובות חדשות | {count} תגובות חדשות',
   'noComments.subtitle': 'היו הראשונים לשתף את דעתכם',
   'noComments.title': 'אין עדיין תגובות',
   'profile.avatarFailed': 'לא ניתן לעדכן את התמונה. נסו שוב.',

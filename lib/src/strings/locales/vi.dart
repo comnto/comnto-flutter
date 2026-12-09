@@ -143,6 +143,7 @@ const vi = <String, String>{
   'heading.viewProfile': 'Xem hồ sơ',
   'input.title': 'Tiêu đề',
   'input.url': 'URL',
+  'live.newComments': '{count} bình luận mới',
   'noComments.subtitle': 'Hãy là người đầu tiên chia sẻ ý kiến',
   'noComments.title': 'Chưa có bình luận nào',
   'profile.avatarFailed': 'Không thể cập nhật ảnh đại diện. Hãy thử lại.',

@@ -3,6 +3,7 @@
 
 import '../generated/models.dart' as api;
 import '../generated/operations.dart' as api;
+import '../realtime/decision.dart';
 import 'models.dart';
 import 'site_settings_parser.dart';
 
@@ -261,3 +262,15 @@ ComntoUser userFrom(api.SelfUser u) => ComntoUser(
   smallAvatarUrl: u.avatarSmallUrl,
   mediumAvatarUrl: u.avatarMediumUrl,
 );
+
+/// The realtime decision on a first page; null when the server sent none.
+RealtimeDecision? realtimeDecisionFrom(api.GetCommentListResponse r) {
+  final realtime = r.realtime;
+  if (realtime == null) return null;
+  return RealtimeDecision(
+    socket: realtime.mode == api.GetCommentListResponseRealtimeMode.websocket,
+    pollInterval: Duration(milliseconds: realtime.pollIntervalMs),
+    ticket: realtime.ticket,
+    topicId: r.topic?.uuid,
+  );
+}

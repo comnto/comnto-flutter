@@ -375,6 +375,7 @@ class CommentsIcons {
     this.previous = const PathIcon(_chevronLeft, matchTextDirection: true),
     this.next = const PathIcon(_chevronRight, matchTextDirection: true),
     this.viewAll = const PathIcon(_arrowRight, matchTextDirection: true),
+    this.newComments = const PathIcon(_arrowUp),
     this.share = const PathIcon(_share),
     this.copy = const PathIcon(_documentDuplicate),
     this.download = const PathIcon(_arrowDownTray),
@@ -455,6 +456,9 @@ class CommentsIcons {
   /// The topic summary's "View all comments" button.
   final CommentsIcon viewAll;
 
+  /// The "new comments" button over the list, for comments that arrived live.
+  final CommentsIcon newComments;
+
   /// Image viewer: share the original (Android, iOS) or download it (web).
   final CommentsIcon share;
   final CommentsIcon copy;
@@ -522,6 +526,7 @@ const _chevronUp = 'm4.5 15.75 7.5-7.5 7.5 7.5';
 const _chevronLeft = 'M15.75 19.5 8.25 12l7.5-7.5';
 const _chevronRight = 'm8.25 4.5 7.5 7.5-7.5 7.5';
 const _arrowRight = 'M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3';
+const _arrowUp = 'M4.5 10.5 12 3m0 0 7.5 7.5M12 3v18';
 const _userCircle =
     'M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 '
     '0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 '

@@ -134,6 +134,7 @@ const ko = <String, String>{
   'heading.viewProfile': '프로필 보기',
   'input.title': '제목',
   'input.url': 'URL',
+  'live.newComments': '새 댓글 {count}개',
   'noComments.subtitle': '가장 먼저 의견을 남겨보세요',
   'noComments.title': '아직 댓글이 없습니다',
   'profile.avatarFailed': '아바타를 업데이트하지 못했습니다. 다시 시도하세요.',

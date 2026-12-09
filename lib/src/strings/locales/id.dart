@@ -147,6 +147,7 @@ const id = <String, String>{
   'heading.viewProfile': 'Lihat profil',
   'input.title': 'Judul',
   'input.url': 'URL',
+  'live.newComments': '{count} komentar baru',
   'noComments.subtitle': 'Jadilah yang pertama berbagi pendapat',
   'noComments.title': 'Belum ada komentar',
   'profile.avatarFailed': 'Gagal memperbarui avatar. Coba lagi.',

@@ -292,6 +292,9 @@ class ComntoStrings {
   String summaryCount(int n) => _plural('summary.commentsCount', n);
   String get summaryViewAll => _t('summary.viewAll');
 
+  /// "3 new comments", the button over the list when comments arrive live.
+  String newComments(int n) => _plural('live.newComments', n);
+
   String get sortLabel => _t('sorting.label');
   String get sortSheetTitle => _t('sorting.title');
   String get sortPopular => _t('sorting.popular');

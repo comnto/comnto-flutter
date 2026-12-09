@@ -12,6 +12,7 @@ import '../auth/token_store.dart';
 import '../generated/api.dart';
 import '../generated/models.dart' show SelfUser;
 import '../generated/operations.dart' as api;
+import '../realtime/decision.dart';
 import 'errors.dart';
 import 'mapping.dart';
 import 'models.dart';
@@ -127,6 +128,9 @@ class ComntoClient {
   // sent with depends on these, as in the web widget.
   final _existingTopics = <String>{};
   final _loadedTopics = <String>{};
+
+  // Each topic's realtime decision, from its last first page.
+  final _realtime = <String, RealtimeDecision?>{};
 
   /// The site settings from the last page loaded with `includeSite: true`,
   /// or null before that.
@@ -420,6 +424,7 @@ class ComntoClient {
     final page = commentListPageFrom(response);
     if (page.site != null) _siteSettings = page.site;
     if (cursor == null) {
+      _realtime[topic] = realtimeDecisionFrom(response);
       _loadedTopics.add(topic);
       if (page.topic != null) _existingTopics.add(topic);
     }
@@ -999,3 +1004,17 @@ Future<T> clientWithSignInPrompt<T>(
   Future<void> Function() prompt,
   Future<T> Function() body,
 ) => runZoned(body, zoneValues: {signInPromptKey: prompt});
+
+/// The server's realtime decision from [topic]'s last first page, or null.
+RealtimeDecision? clientRealtime(ComntoClient client, String topic) =>
+    client._realtime[topic];
+
+/// The address of the socket a [decision] opens.
+Uri clientRealtimeSocketUrl(ComntoClient client, RealtimeDecision decision) {
+  final base = client._baseUrl;
+  return base.replace(
+    scheme: base.scheme == 'http' ? 'ws' : 'wss',
+    path: '/app/v1/ws/${Uri.encodeComponent(decision.topicId!)}',
+    queryParameters: {'site': client.siteSlug, 'ticket': decision.ticket!},
+  );
+}

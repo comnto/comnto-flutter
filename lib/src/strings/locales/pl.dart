@@ -146,6 +146,8 @@ const pl = <String, String>{
   'heading.viewProfile': 'Zobacz profil',
   'input.title': 'Tytuł',
   'input.url': 'URL',
+  'live.newComments':
+      '{count} nowy komentarz | {count} nowe komentarze | {count} nowych komentarzy',
   'noComments.subtitle': 'Bądź pierwszą osobą, która podzieli się opinią',
   'noComments.title': 'Brak komentarzy',
   'profile.avatarFailed':

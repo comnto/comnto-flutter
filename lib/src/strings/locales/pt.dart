@@ -148,6 +148,7 @@ const pt = <String, String>{
   'heading.viewProfile': 'Ver perfil',
   'input.title': 'Título',
   'input.url': 'URL',
+  'live.newComments': '{count} novo comentário | {count} novos comentários',
   'noComments.subtitle': 'Seja o primeiro a compartilhar suas ideias',
   'noComments.title': 'Ainda não há comentários',
   'profile.avatarFailed':

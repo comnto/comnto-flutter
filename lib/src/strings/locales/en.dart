@@ -146,6 +146,7 @@ const en = <String, String>{
   'heading.viewProfile': 'View profile',
   'input.title': 'Title',
   'input.url': 'URL',
+  'live.newComments': '1 new comment | {count} new comments',
   'noComments.subtitle': 'Be the first to share your thoughts',
   'noComments.title': 'No comments yet',
   'profile.avatarFailed': 'Couldn\'t update the avatar. Try again.',

@@ -427,6 +427,7 @@ class GetCommentListResponse {
     this.site,
     this.topic,
     this.viewer,
+    this.realtime,
     this.notifications,
   });
 
@@ -448,6 +449,11 @@ class GetCommentListResponse {
         viewer: json['viewer'] == null
             ? null
             : SelfUser.fromJson(json['viewer'] as Map<String, Object?>),
+        realtime: json['realtime'] == null
+            ? null
+            : GetCommentListResponseRealtime.fromJson(
+                json['realtime'] as Map<String, Object?>,
+              ),
         notifications: json['notifications'] == null
             ? null
             : NotificationSummary.fromJson(
@@ -467,6 +473,8 @@ class GetCommentListResponse {
 
   final SelfUser? viewer;
 
+  final GetCommentListResponseRealtime? realtime;
+
   final NotificationSummary? notifications;
 
   Map<String, Object?> toJson() => {
@@ -476,6 +484,7 @@ class GetCommentListResponse {
     'site': ?site,
     'topic': ?topic?.toJson(),
     'viewer': ?viewer?.toJson(),
+    'realtime': ?realtime?.toJson(),
     'notifications': ?notifications?.toJson(),
   };
 }
@@ -523,6 +532,50 @@ class GetCommentListResponseDataItem extends Comment {
     ...super.toJson(),
     'replies': ?replies?.map((e) => e.toJson()).toList(),
   };
+}
+
+class GetCommentListResponseRealtime {
+  const GetCommentListResponseRealtime({
+    required this.mode,
+    required this.pollIntervalMs,
+    this.ticket,
+  });
+
+  factory GetCommentListResponseRealtime.fromJson(Map<String, Object?> json) =>
+      GetCommentListResponseRealtime(
+        mode: GetCommentListResponseRealtimeMode.fromJson(json['mode']),
+        pollIntervalMs: (json['poll_interval_ms'] as num).toInt(),
+        ticket: json['ticket'] as String?,
+      );
+
+  final GetCommentListResponseRealtimeMode mode;
+
+  final int pollIntervalMs;
+
+  final String? ticket;
+
+  Map<String, Object?> toJson() => {
+    'mode': mode.toJson(),
+    'poll_interval_ms': pollIntervalMs,
+    'ticket': ?ticket,
+  };
+}
+
+enum GetCommentListResponseRealtimeMode {
+  websocket('websocket'),
+  polling('polling'),
+
+  /// A value this version does not know.
+  unknown(null);
+
+  const GetCommentListResponseRealtimeMode(this.value);
+
+  factory GetCommentListResponseRealtimeMode.fromJson(Object? json) =>
+      values.firstWhere((e) => e.value == json, orElse: () => unknown);
+
+  final String? value;
+
+  String? toJson() => value;
 }
 
 class PostCommentCreateBody {

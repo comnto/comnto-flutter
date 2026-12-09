@@ -148,6 +148,7 @@ const fa = <String, String>{
   'heading.viewProfile': 'مشاهده پروفایل',
   'input.title': 'عنوان',
   'input.url': 'URL',
+  'live.newComments': '{count} دیدگاه جدید | {count} دیدگاه جدید',
   'noComments.subtitle': 'اولین نفری باشید که دیدگاه خود را به اشتراک می‌گذارد',
   'noComments.title': 'هنوز دیدگاهی ثبت نشده',
   'profile.avatarFailed': 'به‌روزرسانی آواتار ناموفق بود. دوباره تلاش کنید.',

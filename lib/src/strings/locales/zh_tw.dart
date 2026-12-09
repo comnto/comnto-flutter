@@ -131,6 +131,7 @@ const zhTw = <String, String>{
   'heading.viewProfile': '查看個人資料',
   'input.title': '標題',
   'input.url': '連結',
+  'live.newComments': '{count} 則新留言',
   'noComments.subtitle': '搶先分享你的想法',
   'noComments.title': '暫時沒有評論',
   'profile.avatarFailed': '無法更新頭像。請再試一次。',

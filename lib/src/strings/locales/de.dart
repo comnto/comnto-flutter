@@ -151,6 +151,7 @@ const de = <String, String>{
   'heading.viewProfile': 'Profil anzeigen',
   'input.title': 'Titel',
   'input.url': 'URL',
+  'live.newComments': '{count} neuer Kommentar | {count} neue Kommentare',
   'noComments.subtitle': 'Sei der Erste, der deine Gedanken teilt',
   'noComments.title': 'Noch keine Kommentare',
   'profile.avatarFailed':

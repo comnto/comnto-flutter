@@ -174,6 +174,10 @@ class FakeServer {
   /// Every request, as `METHOD path?query`.
   final requests = <String>[];
 
+  /// The `realtime` decision on first pages; sent with a topic (uuid
+  /// `topic-uuid`) when set.
+  Map<String, Object?>? realtime;
+
   /// When set, answers list requests with this instead.
   Future<http.Response> Function(http.Request request)? override;
 
@@ -530,7 +534,10 @@ class FakeServer {
             ? total ?? list.length
             : null,
         site: include.contains('site') ? site : null,
-      ),
+        topic: first && realtime != null
+            ? {'uuid': 'topic-uuid', 'identifier': 't', 'is_closed': false}
+            : null,
+      )..['realtime'] = first && q['cursor'] == null ? realtime : null,
     );
   }
 }

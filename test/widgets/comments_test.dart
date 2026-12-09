@@ -675,8 +675,7 @@ void main() {
       MemoryTokenStore? tokens,
       CommentsSignInRequestedCallback? onSignInRequested,
       bool? showSignInButton,
-      CommentsAccountButton accountButton =
-          CommentsAccountButton.avatarAndName,
+      CommentsAccountButton accountButton = CommentsAccountButton.avatarAndName,
       Future<String?> Function()? ssoToken,
       CommentsOpenCommentCallback? onOpenComment,
       String? topicUrl,
@@ -1202,73 +1201,77 @@ void main() {
       });
     });
 
-    testWidgets('the sort chip and its check follow the chosen order', (
-      tester,
-    ) async {
-      final server = await pump(tester, [c('a'), c('b')]);
-      Finder chip(String label) => find.descendant(
-        of: find.byType(SortChip),
-        matching: find.text(label),
-      );
-      Finder check() => find.descendant(
-        of: find.byType(MenuItemButton),
-        matching: find.byType(CommentsIconView),
-      );
-      String checkedLabel() {
-        final item = find.ancestor(
-          of: check(),
-          matching: find.byType(MenuItemButton),
+    testWidgets(
+      'the sort chip and its check follow the chosen order',
+      (tester) async {
+        final server = await pump(tester, [c('a'), c('b')]);
+        Finder chip(String label) => find.descendant(
+          of: find.byType(SortChip),
+          matching: find.text(label),
         );
-        return tester
-            .widget<Text>(
-              find.descendant(of: item, matching: find.byType(Text)),
-            )
-            .data!;
-      }
+        Finder check() => find.descendant(
+          of: find.byType(MenuItemButton),
+          matching: find.byType(CommentsIconView),
+        );
+        String checkedLabel() {
+          final item = find.ancestor(
+            of: check(),
+            matching: find.byType(MenuItemButton),
+          );
+          return tester
+              .widget<Text>(
+                find.descendant(of: item, matching: find.byType(Text)),
+              )
+              .data!;
+        }
 
-      expect(chip('Popular'), findsOneWidget);
-      for (final (label, sort) in [
-        ('Latest', 'latest'),
-        ('Oldest', 'oldest'),
-        ('Popular', 'popular'),
-      ]) {
-        await tester.tap(find.byType(SortChip));
-        await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(MenuItemButton, label));
-        await tester.pumpAndSettle();
-        expect(server.requests.last, contains('sort_by=$sort'));
-        expect(chip(label), findsOneWidget, reason: label);
+        expect(chip('Popular'), findsOneWidget);
+        for (final (label, sort) in [
+          ('Latest', 'latest'),
+          ('Oldest', 'oldest'),
+          ('Popular', 'popular'),
+        ]) {
+          await tester.tap(find.byType(SortChip));
+          await tester.pumpAndSettle();
+          await tester.tap(find.widgetWithText(MenuItemButton, label));
+          await tester.pumpAndSettle();
+          expect(server.requests.last, contains('sort_by=$sort'));
+          expect(chip(label), findsOneWidget, reason: label);
 
-        await tester.tap(find.byType(SortChip));
-        await tester.pumpAndSettle();
-        expect(check(), findsOneWidget);
-        expect(checkedLabel(), label);
-        await tester.tapAt(const Offset(5, 795));
-        await tester.pumpAndSettle();
-      }
-    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+          await tester.tap(find.byType(SortChip));
+          await tester.pumpAndSettle();
+          expect(check(), findsOneWidget);
+          expect(checkedLabel(), label);
+          await tester.tapAt(const Offset(5, 795));
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
 
-    testWidgets('menus are compact and as wide as their longest label', (
-      tester,
-    ) async {
-      await pump(tester, [c('a')]);
-      await tester.tap(find.text('Popular'));
-      await tester.pumpAndSettle();
-      final items = find.byType(MenuItemButton);
-      expect(items, findsNWidgets(3));
-      final widths = <double>{};
-      for (final item in items.evaluate()) {
-        final size = (item.renderObject! as RenderBox).size;
-        expect(size.height, 48);
-        widths.add(size.width);
-      }
-      // One width for all rows, set by the longest label, not a fixed width.
-      expect(widths, hasLength(1));
-      final newest = tester.getSize(
-        find.descendant(of: items.at(1), matching: find.text('Latest')),
-      );
-      expect(widths.single, lessThan(newest.width + 80));
-    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+    testWidgets(
+      'menus are compact and as wide as their longest label',
+      (tester) async {
+        await pump(tester, [c('a')]);
+        await tester.tap(find.text('Popular'));
+        await tester.pumpAndSettle();
+        final items = find.byType(MenuItemButton);
+        expect(items, findsNWidgets(3));
+        final widths = <double>{};
+        for (final item in items.evaluate()) {
+          final size = (item.renderObject! as RenderBox).size;
+          expect(size.height, 48);
+          widths.add(size.width);
+        }
+        // One width for all rows, set by the longest label, not a fixed width.
+        expect(widths, hasLength(1));
+        final newest = tester.getSize(
+          find.descendant(of: items.at(1), matching: find.text('Latest')),
+        );
+        expect(widths.single, lessThan(newest.width + 80));
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
 
     group('menus by platform', () {
       const phones = {TargetPlatform.android, TargetPlatform.iOS};
@@ -1278,49 +1281,55 @@ void main() {
         TargetPlatform.linux,
       };
 
-      testWidgets('a sheet on phones and tablets, at any size', (tester) async {
-        // Portrait and landscape, phone and tablet: the same rows.
-        for (final size in const [
-          Size(390, 844),
-          Size(844, 390),
-          Size(820, 1180),
-          Size(1180, 820),
-        ]) {
+      testWidgets(
+        'a sheet on phones and tablets, at any size',
+        (tester) async {
+          // Portrait and landscape, phone and tablet: the same rows.
+          for (final size in const [
+            Size(390, 844),
+            Size(844, 390),
+            Size(820, 1180),
+            Size(1180, 820),
+          ]) {
+            await pump(tester, [c('a')]);
+            tester.view.physicalSize = size;
+            await tester.pumpAndSettle();
+            await tester.tap(find.byType(SortChip));
+            await tester.pumpAndSettle();
+            expect(find.byType(MenuItemButton), findsNothing, reason: '$size');
+            expect(find.text('Sort by'), findsOneWidget, reason: '$size');
+            final row = find.ancestor(
+              of: find.text('Latest'),
+              matching: find.byType(InkWell),
+            );
+            expect(tester.getSize(row).height, 48, reason: '$size');
+            await tester.tap(find.text('Latest'));
+            await tester.pumpAndSettle();
+            expect(find.text('Sort by'), findsNothing);
+            expect(
+              find.descendant(
+                of: find.byType(SortChip),
+                matching: find.text('Latest'),
+              ),
+              findsOneWidget,
+              reason: '$size',
+            );
+          }
+        },
+        variant: const TargetPlatformVariant(phones),
+      );
+
+      testWidgets(
+        'a dropdown on computers, even on a narrow window',
+        (tester) async {
           await pump(tester, [c('a')]);
-          tester.view.physicalSize = size;
-          await tester.pumpAndSettle();
           await tester.tap(find.byType(SortChip));
           await tester.pumpAndSettle();
-          expect(find.byType(MenuItemButton), findsNothing, reason: '$size');
-          expect(find.text('Sort by'), findsOneWidget, reason: '$size');
-          final row = find.ancestor(
-            of: find.text('Latest'),
-            matching: find.byType(InkWell),
-          );
-          expect(tester.getSize(row).height, 48, reason: '$size');
-          await tester.tap(find.text('Latest'));
-          await tester.pumpAndSettle();
+          expect(find.byType(MenuItemButton), findsNWidgets(3));
           expect(find.text('Sort by'), findsNothing);
-          expect(
-            find.descendant(
-              of: find.byType(SortChip),
-              matching: find.text('Latest'),
-            ),
-            findsOneWidget,
-            reason: '$size',
-          );
-        }
-      }, variant: const TargetPlatformVariant(phones));
-
-      testWidgets('a dropdown on computers, even on a narrow window', (
-        tester,
-      ) async {
-        await pump(tester, [c('a')]);
-        await tester.tap(find.byType(SortChip));
-        await tester.pumpAndSettle();
-        expect(find.byType(MenuItemButton), findsNWidgets(3));
-        expect(find.text('Sort by'), findsNothing);
-      }, variant: const TargetPlatformVariant(computers));
+        },
+        variant: const TargetPlatformVariant(computers),
+      );
 
       for (final rtl in [false, true]) {
         testWidgets('the sheet marks the current order after its label '
@@ -1716,18 +1725,25 @@ void main() {
         expect(find.text('Sign out'), findsOneWidget);
       });
 
-      testWidgets('a dropdown with the name on computers', (tester) async {
-        await pump(tester, [c('a')], tokens: MemoryTokenStore.of('token'));
-        await tester.tap(name());
-        await tester.pumpAndSettle();
-        expect(find.widgetWithText(MenuItemButton, 'Sign out'), findsOneWidget);
-        expect(
-          find.text('Sam'),
-          findsNWidgets(2),
-          reason: 'button and heading',
-        );
-        expect(find.byType(BottomSheet), findsNothing);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+      testWidgets(
+        'a dropdown with the name on computers',
+        (tester) async {
+          await pump(tester, [c('a')], tokens: MemoryTokenStore.of('token'));
+          await tester.tap(name());
+          await tester.pumpAndSettle();
+          expect(
+            find.widgetWithText(MenuItemButton, 'Sign out'),
+            findsOneWidget,
+          );
+          expect(
+            find.text('Sam'),
+            findsNWidgets(2),
+            reason: 'button and heading',
+          );
+          expect(find.byType(BottomSheet), findsNothing);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
     });
 
     group('account settings', () {
@@ -2024,11 +2040,15 @@ void main() {
         expect(find.text('Sign out'), findsOneWidget);
       });
 
-      testWidgets('a dialog on computers', (tester) async {
-        await open(tester);
-        expect(find.byType(Dialog), findsOneWidget);
-        expect(find.byType(BottomSheet), findsNothing);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+      testWidgets(
+        'a dialog on computers',
+        (tester) async {
+          await open(tester);
+          expect(find.byType(Dialog), findsOneWidget);
+          expect(find.byType(BottomSheet), findsNothing);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
 
       testWidgets('Arabic, right to left', (tester) async {
         final server = FakeServer([c('a')], now: now);
@@ -2115,34 +2135,34 @@ void main() {
         expect(find.text('Link copied'), findsNothing);
       });
 
-      testWidgets('a computer copies, and says so for a moment', (
-        tester,
-      ) async {
-        final copied = <Object?>[];
-        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          (call) async {
-            if (call.method == 'Clipboard.setData') {
-              copied.add((call.arguments as Map)['text']);
-            }
-            return null;
-          },
-        );
-        addTearDown(
-          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      testWidgets(
+        'a computer copies, and says so for a moment',
+        (tester) async {
+          final copied = <Object?>[];
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
             SystemChannels.platform,
-            null,
-          ),
-        );
-        await pump(tester, [c('a')], topicUrl: 'https://site.test/p');
-        await openMenu(tester);
-        await tester.tap(find.widgetWithText(MenuItemButton, 'Share'));
-        await tester.pumpAndSettle();
-        expect(copied, ['https://site.test/p#comment-a']);
-        expect(find.text('Link copied'), findsOneWidget);
-        await tester.pump(const Duration(seconds: 3));
-        expect(find.text('Link copied'), findsNothing);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+            (call) async {
+              if (call.method == 'Clipboard.setData') {
+                copied.add((call.arguments as Map)['text']);
+              }
+              return null;
+            },
+          );
+          addTearDown(
+            () => tester.binding.defaultBinaryMessenger
+                .setMockMethodCallHandler(SystemChannels.platform, null),
+          );
+          await pump(tester, [c('a')], topicUrl: 'https://site.test/p');
+          await openMenu(tester);
+          await tester.tap(find.widgetWithText(MenuItemButton, 'Share'));
+          await tester.pumpAndSettle();
+          expect(copied, ['https://site.test/p#comment-a']);
+          expect(find.text('Link copied'), findsOneWidget);
+          await tester.pump(const Duration(seconds: 3));
+          expect(find.text('Link copied'), findsNothing);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
     });
 
     group('comment menu', () {
@@ -2361,20 +2381,22 @@ void main() {
         });
       });
 
-      testWidgets('an app deep link can be shared and stays off the server', (
-        tester,
-      ) async {
-        final copied = await watchClipboard(tester);
-        final server = await pump(tester, [
-          c('a'),
-        ], topicUrl: 'myapp:/topics/7');
-        final lists = server.requests.where((r) => r.contains('/topics/'));
-        expect(lists.first, isNot(contains('page_url')));
-        await openMenu(tester);
-        await tester.tap(find.widgetWithText(MenuItemButton, 'Share'));
-        await tester.pumpAndSettle();
-        expect(copied, ['myapp:/topics/7#comment-a']);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+      testWidgets(
+        'an app deep link can be shared and stays off the server',
+        (tester) async {
+          final copied = await watchClipboard(tester);
+          final server = await pump(tester, [
+            c('a'),
+          ], topicUrl: 'myapp:/topics/7');
+          final lists = server.requests.where((r) => r.contains('/topics/'));
+          expect(lists.first, isNot(contains('page_url')));
+          await openMenu(tester);
+          await tester.tap(find.widgetWithText(MenuItemButton, 'Share'));
+          await tester.pumpAndSettle();
+          expect(copied, ['myapp:/topics/7#comment-a']);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
     });
 
     group('user profile', () {
@@ -2855,25 +2877,29 @@ void main() {
         expect(find.text('Sign out'), findsNothing);
       });
 
-      testWidgets('a dialog on computers', (tester) async {
-        final fake = FakeServer(
-          [
-            FakeComment(
-              'a',
-              'Nour',
-              '<p>Hi</p>',
-              age: const Duration(hours: 1),
-            ),
-          ],
-          now: now,
-          profilesEnabled: true,
-        )..profiles = profile({null: []}, count: 0);
-        await pump(tester, const [], server: fake);
-        await tester.tap(find.text('Nour'));
-        await tester.pumpAndSettle();
-        expect(find.byType(Dialog), findsOneWidget);
-        expect(find.byType(BottomSheet), findsNothing);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+      testWidgets(
+        'a dialog on computers',
+        (tester) async {
+          final fake = FakeServer(
+            [
+              FakeComment(
+                'a',
+                'Nour',
+                '<p>Hi</p>',
+                age: const Duration(hours: 1),
+              ),
+            ],
+            now: now,
+            profilesEnabled: true,
+          )..profiles = profile({null: []}, count: 0);
+          await pump(tester, const [], server: fake);
+          await tester.tap(find.text('Nour'));
+          await tester.pumpAndSettle();
+          expect(find.byType(Dialog), findsOneWidget);
+          expect(find.byType(BottomSheet), findsNothing);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
 
       RenderParagraph bodyParagraph(WidgetTester tester, String needle) =>
           tester.renderObject<RenderParagraph>(
@@ -3287,21 +3313,25 @@ void main() {
         expect(find.text('Second'), findsOneWidget);
       });
 
-      testWidgets('a dialog on computers', (tester) async {
-        final server = await pump(tester, [c('a', up: 1)]);
-        server.override = serve({
-          '1': [
-            page([voter('Pixel')]),
-          ],
-        });
-        await openFromMenu(tester);
-        expect(find.byType(Dialog), findsOneWidget);
-        expect(find.byType(BottomSheet), findsNothing);
-        expect(find.text('Pixel'), findsOneWidget);
-        await tester.tap(find.byTooltip('Close'));
-        await tester.pumpAndSettle();
-        expect(find.byType(Dialog), findsNothing);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+      testWidgets(
+        'a dialog on computers',
+        (tester) async {
+          final server = await pump(tester, [c('a', up: 1)]);
+          server.override = serve({
+            '1': [
+              page([voter('Pixel')]),
+            ],
+          });
+          await openFromMenu(tester);
+          expect(find.byType(Dialog), findsOneWidget);
+          expect(find.byType(BottomSheet), findsNothing);
+          expect(find.text('Pixel'), findsOneWidget);
+          await tester.tap(find.byTooltip('Close'));
+          await tester.pumpAndSettle();
+          expect(find.byType(Dialog), findsNothing);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
 
       testWidgets('a sheet with no title or close button; the list closes it', (
         tester,

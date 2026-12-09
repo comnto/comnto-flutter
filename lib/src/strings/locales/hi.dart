@@ -150,6 +150,7 @@ const hi = <String, String>{
   'heading.viewProfile': 'प्रोफ़ाइल देखें',
   'input.title': 'शीर्षक',
   'input.url': 'यूआरएल',
+  'live.newComments': '{count} नई टिप्पणी | {count} नई टिप्पणियाँ',
   'noComments.subtitle': 'अपनी राय साझा करने वाले पहले व्यक्ति बनें',
   'noComments.title': 'अभी तक कोई टिप्पणी नहीं',
   'profile.avatarFailed': 'अवतार अपडेट नहीं हो सका। फिर से प्रयास करें।',

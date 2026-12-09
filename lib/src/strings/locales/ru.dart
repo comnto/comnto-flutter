@@ -148,6 +148,8 @@ const ru = <String, String>{
   'heading.viewProfile': 'Просмотреть профиль',
   'input.title': 'Заголовок',
   'input.url': 'URL',
+  'live.newComments':
+      '{count} новый комментарий | {count} новых комментария | {count} новых комментариев',
   'noComments.subtitle': 'Будьте первым, кто поделится своим мнением',
   'noComments.title': 'Комментариев пока нет',
   'profile.avatarFailed': 'Не удалось обновить аватар. Попробуйте снова.',

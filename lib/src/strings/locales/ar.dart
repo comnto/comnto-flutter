@@ -142,6 +142,8 @@ const ar = <String, String>{
   'heading.viewProfile': 'عرض الملف الشخصي',
   'input.title': 'العنوان',
   'input.url': 'الرابط',
+  'live.newComments':
+      '{count} تعليق جديد | تعليق جديد | تعليقان جديدان | {count} تعليقات جديدة | {count} تعليقًا جديدًا | {count} تعليق جديد',
   'noComments.subtitle': 'كن أول من يشارك رأيه',
   'noComments.title': 'لا توجد تعليقات بعد',
   'profile.avatarFailed': 'تعذر تحديث الصورة. حاول مرة أخرى.',

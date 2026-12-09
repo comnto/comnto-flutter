@@ -162,6 +162,11 @@ class PostCommentsPage extends StatelessWidget {
 - `initialCommentId` opens the list on one comment, for example one tapped in
   a teaser.
 - Inside your own `CustomScrollView`, use `SliverComntoComments` instead.
+- New comments, replies, edits, deletions and likes arrive live while the
+  list is open, by a socket or by polling as the site's realtime settings
+  decide; there is nothing to set up. Reading newest first, new comments wait
+  behind a "new comments" button so the list does not move under the reader.
+  Updates stop while the app is in the background and catch up on return.
 
 Call `client.close()` when you no longer need the client.
 

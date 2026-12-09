@@ -133,6 +133,7 @@ const ja = <String, String>{
   'heading.viewProfile': 'プロフィールを表示',
   'input.title': 'タイトル',
   'input.url': 'URL',
+  'live.newComments': '新しいコメント {count} 件',
   'noComments.subtitle': '最初のコメントを投稿しましょう',
   'noComments.title': 'まだコメントはありません',
   'profile.avatarFailed': 'アバターを更新できませんでした。もう一度お試しください。',
