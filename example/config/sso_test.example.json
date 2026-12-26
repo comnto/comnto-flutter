@@ -1,0 +1,11 @@
+{
+  "_warning": "TEST ONLY. Copy to sso_test.json (git-ignored) to try SSO without a backend. This app signs its own tokens with this secret, and the file ships inside every build of the app. A real app must mint tokens on its server and must never ship the secret.",
+  "sso_secret": "",
+  "user": {
+    "user_id": "test-user-1",
+    "name": "Test User",
+    "email": "test-user@example.com",
+    "username": "test-user",
+    "avatar": ""
+  }
+}
